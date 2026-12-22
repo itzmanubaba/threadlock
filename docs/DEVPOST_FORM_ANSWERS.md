@@ -63,6 +63,9 @@ Not entering: Best Marketplace Published App.
 ## How it meets the technology requirement
 ThreadLock is a Forge app that integrates with Jira (project page, issue panel, entity properties, workflow validator), Confluence (SOP versions, SOP panel, DHF packets), Rovo (agent and actions), and Teamwork Graph (assigned-work query). It also exposes its actions through a Forge MCP server.
 
+## Source code
+https://github.com/itzmanubaba/threadlock
+
 ## Demo video
 [YOUTUBE LINK]
 
