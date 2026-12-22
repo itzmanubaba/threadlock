@@ -1,0 +1,26 @@
+{
+  "name": "threadlock-forge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm --prefix static/threadlock-ui run typecheck",
+    "test": "vitest run",
+    "build": "npm --prefix static/threadlock-ui run build && tsc -p tsconfig.json",
+    "lint:forge": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/resolver": "^1.6.0",
+    "@forge/teamwork-graph": "^5.4.2"
+  },
+  "devDependencies": {
+    "@forge/cli": "latest",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}

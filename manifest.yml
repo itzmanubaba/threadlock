@@ -1,0 +1,213 @@
+modules:
+  jira:projectPage:
+    - key: threadlock-control-tower
+      title: ThreadLock ECO Control Tower
+      resource: threadlock-ui
+      resolver:
+        function: ui-resolver
+  jira:issuePanel:
+    - key: threadlock-eco-panel
+      title: ThreadLock Blast Radius & Regulatory Gate
+      icon: static/threadlock-ui/dist/threadlock-connector.svg
+      resource: threadlock-ui
+      resolver:
+        function: ui-resolver
+  confluence:contentBylineItem:
+    - key: threadlock-sop-byline
+      title: ThreadLock SOP Governance Status
+      description: Parts and ECOs that depend on this controlled procedure.
+      resource: threadlock-ui
+      resolver:
+        function: ui-resolver
+  jira:workflowValidator:
+    - key: threadlock-release-validator
+      name: ThreadLock Production Release Gate
+      description: Blocks production release until ECO approvals and compliance checks
+        are complete.
+      function: release-validator
+  rovo:agent:
+    - key: threadlock-compliance-agent
+      name: ThreadLock ECO Assistant
+      description: Deterministic ECO blast-radius and regulatory compliance assistant.
+      prompt: >
+        Use ThreadLock actions as the source of truth. Never invent parts,
+        approvals, regulatory conclusions, or SOP status. Cite action results.
+      conversationStarters:
+        - Analyze an ECO's blast radius and release blockers
+        - Draft a DHF change packet for an ECO
+      actions:
+        - analyze-eco-blast-radius
+        - update-eco-parameters
+        - record-eco-signoff
+        - verify-eco-release-gate
+        - generate-dhf-compliance-packet
+      skills:
+        - eco-blast-radius-and-qmsr-audit
+  rovo:skill:
+    - key: eco-blast-radius-and-qmsr-audit
+      source:
+        dir: skills/eco-blast-radius-and-qmsr-audit
+      dependencies:
+        tools:
+          - analyze-eco-blast-radius
+          - update-eco-parameters
+          - record-eco-signoff
+          - verify-eco-release-gate
+          - generate-dhf-compliance-packet
+  rovo:mcp:
+    - key: threadlock-mcp
+      name: ThreadLock MCP
+      tools:
+        - analyze-eco-blast-radius
+        - update-eco-parameters
+        - record-eco-signoff
+        - verify-eco-release-gate
+        - generate-dhf-compliance-packet
+  graph:connector:
+    - key: threadlock-bom-connector
+      name: ThreadLock BOM Catalog
+      icons:
+        light: static/threadlock-ui/dist/threadlock-connector.svg
+        dark: static/threadlock-ui/dist/threadlock-connector-dark.svg
+      objectTypes:
+        - atlassian:document
+      datasource:
+        onConnectionChange:
+          function: graph-connector
+  action:
+    - key: analyze-eco-blast-radius
+      name: Analyze ECO blast radius
+      function: analyze-eco-fn
+      actionVerb: GET
+      description: Analyze impacted assemblies, inventory exposure, SOP currency, and
+        release readiness.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Key of the ECO issue to analyze.
+    - key: update-eco-parameters
+      name: Update ECO parameters
+      function: update-eco-fn
+      actionVerb: UPDATE
+      description: Update affected parts, FFF impact, dispositions, and change reason.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Key of the ECO issue to update.
+        parametersJson:
+          title: Updated ECO parameters
+          type: string
+          required: false
+          description: JSON object with any of affectedPartIds, fffImpact, dispositions, or
+            changeReason. Omitted fields keep their current values.
+    - key: record-eco-signoff
+      name: Record ECO sign-off
+      function: record-eco-signoff-fn
+      actionVerb: CREATE
+      description: Append a hash-chained role approval or change request.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Key of the ECO issue to sign off.
+        role:
+          title: Approval role
+          type: string
+          required: true
+          description: Required sign-off role.
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: APPROVED or CHANGES_REQUESTED.
+        rationale:
+          title: Rationale
+          type: string
+          required: true
+          description: Reason for the decision.
+    - key: verify-eco-release-gate
+      name: Verify ECO release gate
+      function: verify-eco-gate-fn
+      actionVerb: GET
+      description: Return the deterministic release-gate verdict and blockers.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Key of the ECO issue to verify.
+    - key: generate-dhf-compliance-packet
+      name: Generate DHF compliance packet
+      function: generate-dhf-fn
+      actionVerb: CREATE
+      description: Compile an ECO traceability packet and publish it to Confluence.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Key of the ECO issue for the packet.
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: false
+          description: Space for a new packet. Needed when the site has several spaces.
+  function:
+    - key: ui-resolver
+      handler: index.handler
+    - key: release-validator
+      handler: index.releaseValidator
+    - key: graph-connector
+      handler: index.graphConnector
+    - key: analyze-eco-fn
+      handler: index.analyzeEcoBlastRadius
+    - key: update-eco-fn
+      handler: index.updateEcoParameters
+    - key: record-eco-signoff-fn
+      handler: index.recordEcoSignoff
+    - key: verify-eco-gate-fn
+      handler: index.verifyEcoReleaseGate
+    - key: generate-dhf-fn
+      handler: index.generateDhfCompliancePacket
+resources:
+  - key: threadlock-ui
+    path: static/threadlock-ui/dist
+app:
+  runtime:
+    name: nodejs22.x
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+  rovo:
+    tag: thrdlock
+    description: Deterministic engineering change control for regulated hardware.
+    keywords:
+      - engineering-change
+      - compliance
+      - manufacturing
+  id: ari:cloud:ecosystem::app/e9b4a34d-081b-4f6e-a9ba-4a366f61efdd
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:app-data:jira
+    - write:app-data:jira
+    - read:object:jira
+    - write:object:jira
+    - delete:object:jira
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - write:confluence-content
+    - read:page:confluence
+    - read:space:confluence
+    - write:page:confluence
+    - read:graph:issue:jira
+    - read:graph:user:atlassian
